@@ -228,8 +228,8 @@ a{color:#AE3C48}a:hover{color:#6F222C}
 @keyframes jrTitle{from{transform:scale(1.5);opacity:.2}}
 @keyframes jrNode{from{opacity:0;transform:translateY(140px) scale(.5) rotate(-14deg)}}
 @keyframes jrBar{from{transform:scaleX(0)}}
-@keyframes bigSlide{from{transform:translateX(18%)}to{transform:translateX(-18%)}}
-@keyframes bigSlideR{from{transform:translateX(-18%)}to{transform:translateX(18%)}}
+@keyframes bigSlide{from{transform:translateX(22%)}to{transform:translateX(-14%)}}
+@keyframes bigSlideR{from{transform:translateX(-14%)}to{transform:translateX(22%)}}
 .jnode{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:16px 18px;border-radius:22px;border:3px solid #25362E;box-shadow:0 7px 0 #25362E;cursor:pointer;font:inherit;text-align:left;transition:transform .3s cubic-bezier(.3,1.6,.5,1)}
 .jnode:hover{transform:translateY(-8px) rotate(-1.5deg)}
 .jnode h3{font:900 21px/1.1 Playfair,Georgia,serif;letter-spacing:-.01em}
@@ -241,7 +241,7 @@ a{color:#AE3C48}a:hover{color:#6F222C}
 .hero:before{content:"";position:absolute;inset:0;z-index:-3;background:radial-gradient(circle at 78% 58%,rgba(255,194,60,.2),transparent 29%),radial-gradient(circle at 12% 74%,rgba(255,61,139,.1),transparent 24%),linear-gradient(180deg,#FDF4E1 0%,#FFF9ED 72%,#F5E3C1 100%)}
 .hero-canopy{position:absolute;left:-2%;right:-2%;top:-10px;height:150px;z-index:2;pointer-events:none;filter:drop-shadow(0 12px 8px rgba(37,54,46,.2))}
 .hero-canopy svg{width:100%;height:100%;display:block}
-.hero-copy{position:relative;z-index:4;display:flex;flex-direction:column;gap:26px;align-items:flex-start}
+.hero-copy{position:relative;z-index:4;display:flex;flex-direction:column;gap:26px;align-items:flex-start;text-align:left}
 .hero-copy h1{text-wrap:balance;text-shadow:0 5px 0 rgba(253,244,225,.8)}
 .hero-stage{position:relative;min-height:640px;z-index:1;perspective:1100px}
 .north-window{position:absolute;inset:3% 0 2% 5%;overflow:hidden;border:4px solid #25362E;border-radius:48% 48% 24px 24px/34% 34% 24px 24px;background:radial-gradient(circle at 72% 22%,#FFF4A8 0 7%,#E9B949 7.5% 10%,transparent 10.5%),radial-gradient(circle at 70% 23%,rgba(255,244,168,.26),transparent 31%),linear-gradient(180deg,#193C42 0%,#274A3B 51%,#315D4A 100%);box-shadow:14px 18px 0 #25362E,0 32px 70px rgba(37,54,46,.22);rotate:1.2deg}
@@ -422,7 +422,7 @@ a{color:#AE3C48}a:hover{color:#6F222C}
 </template>
 
 <div class="wrap hero-grid" style="max-width: 1320px">
-<div style="position: relative; z-index: 2; display: flex; flex-direction: column; gap: 26px; align-items: flex-start">
+<div class="hero-copy">
 <div style="display: flex; flex-wrap: wrap; gap: 12px">
 <span class="pill" style="background: #EBB8C6"><svg class="ic" aria-hidden="true"><use href="#i-sparkle"></use></svg>The season of surprises</span>
 <span class="pill" style="background: #FFFBF2; letter-spacing: .04em; text-transform: none; font-weight: 800"><svg class="ic" style="color: #AE3C48" aria-hidden="true"><use href="#i-bell"></use></svg>{{ V.cd.d }}d {{ V.cd.h }}h {{ V.cd.m }}m {{ V.cd.s }}s to Christmas</span>
@@ -431,12 +431,12 @@ a{color:#AE3C48}a:hover{color:#6F222C}
 <p style="font-size: 22px; max-width: 560px; line-height: 1.6; font-weight: 600">Gather your favourite people, draw names in secret and unwrap the perfect surprise. One cosy Christmas adventure for everyone.</p>
 <div style="display: flex; flex-wrap: wrap; gap: 18px; margin-top: 6px">
 <button type="button" class="btn b-red" data-snow="12" @click="V.goAccount">Create an exchange<svg class="ic" aria-hidden="true"><use href="#i-sparkle"></use></svg></button>
-<a class="btn b-snow" data-snow="12" href="#demo">Explore the demo<svg class="ic" aria-hidden="true"><use href="#i-arrow"></use></svg></a>
+<a class="btn b-snow" data-snow="12" href="#demo" @click="V.startDemo">Explore the demo<svg class="ic" aria-hidden="true"><use href="#i-arrow"></use></svg></a>
 </div>
 <p style="font-size: 18px; color: #5B6A5F; font-weight: 700">Free to try · No account needed for the demo</p>
 </div>
 
-<div style="position: relative; min-height: 560px">
+<div class="hero-stage" style="position: relative; min-height: 560px">
 <div class="plx" data-depth="-14" style="position: absolute; inset: 6% 4% 2%; border-radius: 50%; background: radial-gradient(circle, rgba(233,185,73,.55), rgba(233,185,73,0) 66%)" aria-hidden="true"></div>
 <div class="plx" data-depth="10">
 <button type="button" :class="V.stackCls" @click="V.openStack" aria-label="Open the present on top of the gift stack">
@@ -611,9 +611,9 @@ a{color:#AE3C48}a:hover{color:#6F222C}
 <section style="position: relative; background: #FDF4E1; padding: 120px 0 110px; overflow: hidden" aria-label="Less planning, more magic">
 <h2 class="disp bigword" style="font-size: 210px; color: #274A3B; white-space: nowrap; text-align: center; line-height: .95">Less planning.</h2>
 <h2 class="disp bigword rev" style="font-size: 210px; color: #AE3C48; white-space: nowrap; text-align: center; line-height: .95"><em>More magic.</em></h2>
-<span class="deco rv-pop" style="left: 8%; top: 40%; width: 150px; height: 190px; z-index: 2"><svg class="bob" viewBox="0 0 140 180" aria-hidden="true"><use href="#s-snowman"></use></svg></span>
-<span class="deco rv-pop" style="right: 9%; top: 6%; width: 130px; height: 156px; z-index: 2"><svg class="bob" style="animation-delay: -2s" viewBox="0 0 100 120" aria-hidden="true"><use href="#s-tree"></use></svg></span>
-<span class="deco rv-pop" style="left: 48%; bottom: 10%; width: 90px; height: 90px; color: #FF3D8B; z-index: 2"><svg class="bob" aria-hidden="true"><use href="#s-gift2"></use></svg></span>
+<span class="deco rv-pop" style="left: 14%; top: 40%; width: 150px; height: 190px; z-index: 2"><svg class="bob" viewBox="0 0 140 180" aria-hidden="true"><use href="#s-snowman"></use></svg></span>
+<span class="deco rv-pop" style="right: 14%; top: 6%; width: 130px; height: 156px; z-index: 2"><svg class="bob" style="animation-delay: -2s" viewBox="0 0 100 120" aria-hidden="true"><use href="#s-tree"></use></svg></span>
+<span class="deco rv-pop" style="left: 50%; transform: translateX(-50%); bottom: 10%; width: 90px; height: 90px; color: #FF3D8B; z-index: 2"><svg class="bob" aria-hidden="true"><use href="#s-gift2"></use></svg></span>
 <p class="rv" style="text-align: center; font-size: 21px; max-width: 620px; margin: 40px auto 0; font-weight: 700; position: relative; z-index: 3">SantaVerse handles the draws, the rules, the reminders and the secrets, so you can get back to the cocoa.</p>
 </section>
 
@@ -766,7 +766,9 @@ a{color:#AE3C48}a:hover{color:#6F222C}
 
 <section class="sec sec-beige">
 <div class="wrap" style="max-width: 860px">
-<div class="card rv" data-snow="14" style="border-color: #F5B5BE; box-shadow: 0 8px 0 #F1C3C9, 0 24px 40px rgba(164,22,26,.12); display: flex; flex-direction: column; gap: 14px">
+<details class="card rv" data-snow="14" style="border-color: #F5B5BE; box-shadow: 0 8px 0 #F1C3C9, 0 24px 40px rgba(164,22,26,.12)">
+<summary style="cursor:pointer;font-weight:800;color:#8E2B36">Advanced account controls</summary>
+<div style="display:flex;flex-direction:column;gap:14px;margin-top:20px">
 <div style="display: flex; align-items: center; gap: 14px"><span style="width: 54px; height: 54px; border-radius: 18px; background: #FDEBEE; color: #8E2B36; display: flex; align-items: center; justify-content: center"><svg class="ic" style="width: 28px; height: 28px" aria-hidden="true"><use href="#i-trash"></use></svg></span><h2 class="disp" style="font-size: 38px; color: #8E2B36">Delete account</h2></div>
 <p>This removes your profile, wishlists and messages for good. Exchanges you organise are handed to another member first. Type <strong>DELETE</strong> to confirm.</p>
 <div style="display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end">
@@ -775,7 +777,7 @@ a{color:#AE3C48}a:hover{color:#6F222C}
 </div>
 <template v-if="V.deleted"><p role="status" style="font-weight: 600; color: #25362E">Demo only: in the real app your account would now be gone. We've kept this one so you can keep exploring.</p></template>
 </div>
-</div>
+</details>
 </section>
 </main>
 </template>
@@ -797,7 +799,18 @@ a{color:#AE3C48}a:hover{color:#6F222C}
 <svg class="scallop top" viewBox="0 0 1440 46" preserveAspectRatio="none" aria-hidden="true"><path d="M0 46V24Q30 0 60 24T120 24T180 24T240 24T300 24T360 24T420 24T480 24T540 24T600 24T660 24T720 24T780 24T840 24T900 24T960 24T1020 24T1080 24T1140 24T1200 24T1260 24T1320 24T1380 24T1440 24V46z" fill="#FDF4E1"></path></svg>
 <div class="wrap g2" style="display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 36px; align-items: start; margin-top: -170px">
 <div style="display: flex; flex-direction: column; gap: 16px; z-index: 2">
-<template v-for="(g, $index) in V.groups">
+<p class="eyebrow" style="color:#8E2B36">Exchanges you organise</p>
+<template v-if="!V.hasOrganised"><p style="color:#5B6A5F">No exchanges created by you yet.</p></template>
+<template v-for="(g, $index) in V.organisedGroups">
+<button type="button" class="card mtile" data-snow="12" @click="g.pick" :aria-pressed="g.on" :style="`font: inherit; color: #25362E; text-align: left; cursor: pointer; display: flex; gap: 16px; align-items: center; padding: 20px; border-color: ${g.border}`">
+<span :style="`flex: none; width: 60px; height: 60px; border-radius: 20px; background: ${g.color}; display: flex; align-items: center; justify-content: center`"><svg width="44" height="44" viewBox="0 0 100 100" style="color: #fff" aria-hidden="true"><use :href="g.sym"></use></svg></span>
+<span style="flex: 1"><span class="disp" style="display: block; font-size: 26px; color: #AE3C48">{{ g.name }}</span><span style="display: block; font-size: 15px; color: #5B6A5F; font-weight: 600">{{ g.meta }}</span></span>
+<span :style="`padding: 6px 12px; border-radius: 999px; background: ${g.tagBg}; color: ${g.tagFg}; font-weight: 700; font-size: 13px`">{{ g.phase }}</span>
+</button>
+</template>
+<p class="eyebrow" style="color:#2F6B4F;margin-top:8px">Exchanges you joined</p>
+<template v-if="!V.hasJoined"><p style="color:#5B6A5F">No participant-only exchanges yet.</p></template>
+<template v-for="(g, $index) in V.joinedGroups">
 <button type="button" class="card mtile" data-snow="12" @click="g.pick" :aria-pressed="g.on" :style="`font: inherit; color: #25362E; text-align: left; cursor: pointer; display: flex; gap: 16px; align-items: center; padding: 20px; border-color: ${g.border}`">
 <span :style="`flex: none; width: 60px; height: 60px; border-radius: 20px; background: ${g.color}; display: flex; align-items: center; justify-content: center`"><svg width="44" height="44" viewBox="0 0 100 100" style="color: #fff" aria-hidden="true"><use :href="g.sym"></use></svg></span>
 <span style="flex: 1"><span class="disp" style="display: block; font-size: 26px; color: #AE3C48">{{ g.name }}</span><span style="display: block; font-size: 15px; color: #5B6A5F; font-weight: 600">{{ g.meta }}</span></span>
@@ -807,7 +820,13 @@ a{color:#AE3C48}a:hover{color:#6F222C}
 <div class="card" data-snow="12" style="display: flex; flex-direction: column; gap: 12px; background: #FEF6E6">
 <p class="disp" style="font-size: 26px; color: #2F6B4F">Start a new exchange</p>
 <label class="field">Exchange name<input type="text" :value="V.newGroupName" @input="V.onNewGroupName" placeholder="Cousins' Christmas"></label>
+<div style="display: flex; align-items: center; gap: 12px"><button type="button" :class="V.newPlaysCls" @click="V.toggleNewPlays" :aria-pressed="V.newPlays" aria-label="I'm also taking part"></button><span style="font-weight: 600">I'm also taking part <span style="color: #5B6A5F; font-weight: 500">(off to organise only)</span></span></div>
 <button type="button" class="btn b-green" data-snow="10" @click="V.addGroup"><svg class="ic" aria-hidden="true"><use href="#i-plus"></use></svg>Create exchange</button>
+<p class="disp" style="font-size: 22px; color: #2F6B4F; margin-top: 6px">Join with a code</p>
+<div style="display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap">
+<label class="field" style="flex: 1; min-width: 150px">Join code<input type="text" :value="V.joinInput" @input="V.onJoinInput" @keydown.enter="V.joinGroup" placeholder="JOLLY7" maxlength="6" autocapitalize="characters" style="text-transform: uppercase; letter-spacing: .12em"></label>
+<button type="button" class="btn b-snow b-sm" @click="V.joinGroup" style="border-color: #E7CFA4"><svg class="ic" aria-hidden="true"><use href="#i-arrow"></use></svg>Join</button>
+</div>
 </div>
 </div>
 
@@ -815,21 +834,22 @@ a{color:#AE3C48}a:hover{color:#6F222C}
 <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap">
 <h2 class="disp" style="font-size: 42px; color: #AE3C48">{{ V.grp.name }}</h2>
 <span style="margin-left: auto; padding: 6px 14px; border-radius: 999px; background: #E8F5EC; color: #25362E; font-weight: 700; font-size: 14px">{{ V.grpCount }} participants</span>
+<button v-if="V.canDeleteGroup" type="button" class="btn b-red b-sm" @click="V.deleteGroup"><svg class="ic" aria-hidden="true"><use href="#i-trash"></use></svg>Delete exchange</button>
 </div>
 <div class="g3" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px">
-<label class="field">Budget ({{ V.grp.cur }})<input type="number" min="0" step="100" :value="V.grp.budget" @input="V.onBudget"></label>
-<label class="field">Currency<select :value="V.grp.cur" @change="V.onCur"><option value="INR">INR ₹</option><option value="USD">USD $</option><option value="EUR">EUR €</option><option value="GBP">GBP £</option><option value="CAD">CAD $</option><option value="AUD">AUD $</option><option value="JPY">JPY ¥</option></select></label>
-<label class="field">Exchange day<input type="date" :value="V.grp.date" @input="V.onDate"></label>
+<label class="field">Budget ({{ V.grp.cur }})<input type="number" min="0" step="100" :value="V.grp.budget" @input="V.onBudget" :disabled="V.lockSettings"></label>
+<label class="field">Currency<select :value="V.grp.cur" @change="V.onCur" :disabled="V.lockSettings"><option value="INR">INR ₹</option><option value="USD">USD $</option><option value="EUR">EUR €</option><option value="GBP">GBP £</option><option value="CAD">CAD $</option><option value="AUD">AUD $</option><option value="JPY">JPY ¥</option></select></label>
+<label class="field">Exchange day<input type="date" :value="V.grp.date" @input="V.onDate" :disabled="V.lockSettings"></label>
 </div>
 <template v-if="V.budgetBad"><p role="alert" style="color: #8E2B36; font-weight: 600">Budgets need to be above zero. Even elves have limits.</p></template>
 <div>
 <p style="font-weight: 700; margin-bottom: 10px">Participants</p>
 <div style="display: flex; flex-wrap: wrap; gap: 10px">
 <template v-for="(p, $index) in V.grpPeople">
-<span :style="`display: inline-flex; align-items: center; gap: 8px; padding: 4px 6px 4px 4px; border-radius: 999px; background: ${p.bg}; font-weight: 600`"><svg width="36" height="36" viewBox="0 0 100 100" style="background: #fff; border-radius: 50%" aria-hidden="true"><use :href="p.av"></use></svg>{{ p.name }}<button type="button" @click="p.remove" :aria-label="`Remove ${p.name}`" style="width: 30px; height: 30px; border-radius: 50%; border: 0; background: rgba(0,0,0,.08); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; color: #25362E"><svg class="ic" style="width: 16px; height: 16px" aria-hidden="true"><use href="#i-x"></use></svg></button></span>
+<span :style="`display: inline-flex; align-items: center; gap: 8px; padding: 4px 6px 4px 4px; border-radius: 999px; background: ${p.bg}; font-weight: 600`"><svg width="36" height="36" viewBox="0 0 100 100" style="background: #fff; border-radius: 50%" aria-hidden="true"><use :href="p.av"></use></svg>{{ p.name }}<button v-if="p.canRemove" type="button" @click="p.remove" :aria-label="`Remove ${p.name}`" style="width: 30px; height: 30px; border-radius: 50%; border: 0; background: rgba(0,0,0,.08); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; color: #25362E"><svg class="ic" style="width: 16px; height: 16px" aria-hidden="true"><use href="#i-x"></use></svg></button></span>
 </template>
 </div>
-<div style="display: flex; gap: 10px; margin-top: 14px; align-items: flex-end; flex-wrap: wrap">
+<div v-if="V.isGroupOrganiser" style="display: flex; gap: 10px; margin-top: 14px; align-items: flex-end; flex-wrap: wrap">
 <label class="field" style="flex: 1; min-width: 200px">Add someone<input type="text" :value="V.newPerson" @input="V.onNewPerson" placeholder="Name or email"></label>
 <button type="button" class="btn b-red" data-snow="10" @click="V.addPerson"><svg class="ic" aria-hidden="true"><use href="#i-plus"></use></svg>Add</button>
 </div>
@@ -862,12 +882,12 @@ a{color:#AE3C48}a:hover{color:#6F222C}
 <span class="disp" :style="`flex: 1; text-align: center; padding: 10px 0; border-radius: 14px; background: ${c.bg}; color: #fff; font-size: 30px; box-shadow: 0 4px 0 rgba(0,0,0,.18)`">{{ c.ch }}</span>
 </template>
 </div>
-<button type="button" class="btn b-snow b-sm" data-snow="8" @click="V.newCode" style="align-self: flex-start; border-color: #E7CFA4"><svg class="ic" aria-hidden="true"><use href="#i-refresh"></use></svg>New code</button>
+<button v-if="V.isGroupOrganiser" type="button" class="btn b-snow b-sm" data-snow="8" @click="V.newCode" style="align-self: flex-start; border-color: #E7CFA4"><svg class="ic" aria-hidden="true"><use href="#i-refresh"></use></svg>New code</button>
 </div>
 <div class="card rv" data-snow="14" style="color: #25362E; display: flex; flex-direction: column; gap: 14px; align-items: center; text-align: center">
 <h3 class="disp" style="font-size: 30px; color: #AE3C48">Scan the QR</h3>
 <div style="padding: 12px; background: #fff; border-radius: 18px; border: 4px solid #2F6B4F">
-<svg width="168" height="168" viewBox="0 0 21 21" shape-rendering="crispEdges" role="img" aria-label="QR code preview for the invitation"><rect width="21" height="21" fill="#fff"></rect><path :d="V.qrPath" fill="#25362E"></path></svg>
+<svg width="168" height="168" :viewBox="`-1 -1 ${V.qrSize + 2} ${V.qrSize + 2}`" shape-rendering="crispEdges" role="img" aria-label="QR code for the invitation"><rect x="-1" y="-1" :width="V.qrSize + 2" :height="V.qrSize + 2" fill="#fff"></rect><path :d="V.qrPath" fill="#25362E"></path></svg>
 </div>
 <p style="font-size: 15px; color: #5B6A5F">Point a phone camera here to join instantly.</p>
 </div>
@@ -881,7 +901,7 @@ a{color:#AE3C48}a:hover{color:#6F222C}
 <div class="rv" style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 18px; margin-bottom: 30px">
 <div><p class="eyebrow" style="color: #2F6B4F">Dashboards</p><h2 class="disp red-text" style="font-size: 58px">Two views, one exchange.</h2></div>
 <div role="group" aria-label="Choose a dashboard" style="display: inline-flex; padding: 6px; border-radius: 999px; background: #F6E7CC; border: 3px solid #E7CFA4; gap: 6px">
-<button type="button" :class="V.roleOrgCls" @click="V.setOrg"><svg class="ic" aria-hidden="true"><use href="#i-crown"></use></svg>Organiser</button>
+<button v-if="V.isGroupOrganiser" type="button" :class="V.roleOrgCls" @click="V.setOrg"><svg class="ic" aria-hidden="true"><use href="#i-crown"></use></svg>Organiser</button>
 <button type="button" :class="V.rolePartCls" @click="V.setPart"><svg class="ic" aria-hidden="true"><use href="#i-user"></use></svg>Participant</button>
 </div>
 </div>
@@ -943,14 +963,30 @@ a{color:#AE3C48}a:hover{color:#6F222C}
 </div>
 
 <div style="display: flex; flex-direction: column; gap: 18px; z-index: 2">
+<template v-if="V.canOrganiseMatching">
 <div class="card" data-snow="12" style="display: flex; flex-direction: column; gap: 14px">
 <h2 class="disp" style="font-size: 36px; color: #AE3C48">SmartMatch</h2>
 <p style="font-size: 16px">Pick your rules, then draw. Tap a person to mark their gift as already bought.</p>
 <div style="display: flex; flex-direction: column; gap: 10px">
-<div style="display: flex; align-items: center; gap: 12px"><button type="button" :class="V.ruleCoupleCls" @click="V.toggleRuleCouple" :aria-pressed="V.ruleCouple" aria-label="Keep partners apart"></button><span style="font-weight: 600">Keep partners apart <span style="color: #5B6A5F; font-weight: 500">(Aarav &amp; Meera)</span></span></div>
-<div style="display: flex; align-items: center; gap: 12px"><button type="button" :class="V.ruleRepeatCls" @click="V.toggleRuleRepeat" :aria-pressed="V.ruleRepeat" aria-label="Exclude last year's pairs"></button><span style="font-weight: 600">No repeats from 2025</span></div>
+<div style="display: flex; align-items: center; gap: 12px"><button type="button" :class="V.ruleCoupleCls" @click="V.toggleRuleCouple" :aria-pressed="V.ruleCouple" aria-label="Keep partners apart"></button><span style="font-weight: 600">Keep partners apart <span style="color: #5B6A5F; font-weight: 500">{{ V.coupleNote }}</span></span></div>
+<div style="display: flex; align-items: center; gap: 12px"><button type="button" :class="V.ruleRepeatCls" @click="V.toggleRuleRepeat" :aria-pressed="V.ruleRepeat" aria-label="Exclude last year's pairs"></button><span style="font-weight: 600">{{ V.repeatLabel }}</span></div>
 <div style="display: flex; align-items: center; gap: 12px"><button type="button" :class="V.ruleProtectCls" @click="V.toggleRuleProtect" :aria-pressed="V.ruleProtect" aria-label="Protect purchased gifts"></button><span style="font-weight: 600">Protect gifts already bought</span></div>
 </div>
+<template v-if="V.canRule">
+<div style="display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap">
+<label class="field" style="flex: 1; min-width: 120px">Giver<select :value="V.exGiver" @change="V.onExGiver"><option value="">Choose…</option><option v-for="p in V.exPeople" :key="p.id" :value="p.id">{{ p.name }}</option></select></label>
+<label class="field" style="flex: 1; min-width: 120px">Can't draw<select :value="V.exRecipient" @change="V.onExRecipient"><option value="">Choose…</option><option v-for="p in V.exPeople" :key="p.id" :value="p.id">{{ p.name }}</option></select></label>
+<button type="button" class="btn b-snow b-sm" @click="V.addExclusion" style="border-color: #E7CFA4"><svg class="ic" aria-hidden="true"><use href="#i-plus"></use></svg>Keep apart</button>
+</div>
+<div style="display: flex; align-items: center; gap: 12px"><button type="button" :class="V.exBothCls" @click="V.toggleExBoth" :aria-pressed="V.exBoth" aria-label="Both ways"></button><span style="font-weight: 600">Both ways</span></div>
+</template>
+<template v-if="V.hasEx">
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<template v-for="(x, $index) in V.exList">
+<span style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 6px 4px 12px; border-radius: 999px; background: #FEF6E6; border: 2px solid #E8D6B4; font-weight: 600; font-size: 14px">{{ x.text }}<button v-if="V.canRule" type="button" @click="x.remove" :aria-label="`Remove rule ${x.text}`" style="width: 28px; height: 28px; border-radius: 50%; border: 0; background: rgba(0,0,0,.08); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; color: #25362E"><svg class="ic" style="width: 14px; height: 14px" aria-hidden="true"><use href="#i-x"></use></svg></button></span>
+</template>
+</div>
+</template>
 <div style="display: flex; gap: 12px; flex-wrap: wrap">
 <button type="button" class="btn b-red" data-snow="10" @click="V.drawNames" :disabled="V.drawing"><svg class="ic" aria-hidden="true"><use href="#i-shuffle"></use></svg>Draw names</button>
 <button type="button" class="btn b-snow b-sm" @click="V.resetMatch" style="border-color: #E7CFA4"><svg class="ic" aria-hidden="true"><use href="#i-refresh"></use></svg>Reset</button>
@@ -960,7 +996,7 @@ a{color:#AE3C48}a:hover{color:#6F222C}
 <h2 class="disp" style="font-size: 36px; color: #2F6B4F">SmartRepair</h2>
 <p style="font-size: 16px">Someone can't make it? Choose who drops out and watch the circle heal itself.</p>
 <div style="display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap">
-<label class="field" style="flex: 1; min-width: 170px">Drops out<select :value="V.dropPick" @change="V.onDropPick"><option value="aarav">Aarav</option><option value="meera">Meera</option><option value="kabir">Kabir</option><option value="priya">Priya</option><option value="rohan">Rohan</option><option value="zoya">Zoya</option></select></label>
+<label class="field" style="flex: 1; min-width: 170px">Drops out<select :value="V.dropPick" @change="V.onDropPick"><option v-for="p in V.dropOpts" :key="p.id" :value="p.id">{{ p.name }}</option></select></label>
 <button type="button" class="btn b-green" data-snow="10" @click="V.repairMatch"><svg class="ic" aria-hidden="true"><use href="#i-wrench"></use></svg>Repair</button>
 </div>
 <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
@@ -969,6 +1005,14 @@ a{color:#AE3C48}a:hover{color:#6F222C}
 <div style="background: #F1E9FE; border-radius: 16px; padding: 10px; text-align: center"><p class="disp" style="font-size: 30px; color: #8C42F0">{{ V.stats.locked }}</p><p style="font-size: 13px; font-weight: 700">protected</p></div>
 </div>
 </div>
+</template>
+<template v-else>
+<div class="card" data-snow="12" style="display:flex;flex-direction:column;gap:14px">
+<h2 class="disp" style="font-size:36px;color:#2F6B4F">Your participant view</h2>
+<p>The organiser controls rules, draws names and repairs dropouts. Those controls are hidden here because participants should only see their own recipient.</p>
+<button type="button" class="btn b-green" data-snow="10" @click="V.peekEnvelope"><svg class="ic" aria-hidden="true"><use href="#i-lock"></use></svg>Open my private envelope</button>
+</div>
+</template>
 <div class="rv" style="background: #fff; border: 3px dashed #E7CFA4; border-radius: 22px; padding: 16px 18px" role="log" aria-live="polite">
 <p class="eyebrow" style="color: #5B6A5F; margin-bottom: 8px">Engine log</p>
 <template v-for="(l, $index) in V.matchLog">
@@ -990,7 +1034,7 @@ a{color:#AE3C48}a:hover{color:#6F222C}
 <p style="font-size: 19px">Each person sees just one name: their own giftee. Not the organiser, not the server logs, nobody else. Tap the envelope to peek, and it seals itself again.</p>
 </div>
 <div class="rv" style="display: flex; justify-content: center">
-<button type="button" @click="V.peekEnvelope" :aria-label="V.envLabel" style="position: relative; width: min(440px, 100%); aspect-ratio: 1.45; border: 0; padding: 0; background: none; cursor: pointer" data-snow="14">
+<button type="button" @click="V.peekEnvelope" :aria-label="V.envLabel" style="position: relative; width: min(440px, 100%); aspect-ratio: 1.45; border: 0; padding: 0; background: none; cursor: pointer">
 <span style="position: absolute; inset: 0; border-radius: 20px; background: #FEF6E6; box-shadow: 0 16px 0 #6F222C, 0 30px 50px rgba(0,0,0,.3)"></span>
 <span :style="`position: absolute; left: 8%; right: 8%; top: ${V.letterTop}; height: 78%; border-radius: 14px; background: #fff; border: 3px solid #E8D6B4; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; opacity: ${V.letterOp}; transition: top .7s cubic-bezier(.3,1.4,.5,1), opacity .3s; z-index: 1`">
 <span style="font-weight: 700; color: #5B6A5F; font-size: 15px">You are Secret Santa for</span>
@@ -1024,6 +1068,7 @@ a{color:#AE3C48}a:hover{color:#6F222C}
 <div class="card" data-snow="16" style="z-index: 2; display: flex; flex-direction: column; gap: 16px">
 <div style="display: flex; align-items: center; gap: 12px"><h2 class="disp" style="font-size: 38px; color: #2F6B4F">My wishlist</h2><span style="margin-left: auto; display: inline-flex; gap: 6px; align-items: center; padding: 6px 12px; border-radius: 999px; background: #F1E9FE; color: #5B21B6; font-weight: 700; font-size: 14px"><svg class="ic" aria-hidden="true"><use href="#i-lock"></use></svg>Private</span></div>
 <p style="font-size: 16px">Only your Secret Santa's helper sees hints from this list. Never your name.</p>
+<div style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 18px; background: #F1E9FE"><button type="button" :class="V.shareAICls" @click="V.toggleShareAI" :aria-pressed="V.shareAI" aria-label="Let Santa AI use my wishlist"></button><span style="font-weight: 600">Let Santa AI use my wishlist <span style="color: #5B21B6; font-weight: 500">(for Gemini ideas)</span></span></div>
 <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px">
 <template v-for="(w, $index) in V.wishlist">
 <li style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 18px; background: #FEF6E6; border: 2px solid #E8D6B4"><svg width="34" height="34" viewBox="0 0 100 100" :style="`color: ${w.color}; flex: none`" aria-hidden="true"><use href="#s-gift"></use></svg><span style="flex: 1; font-weight: 600">{{ w.text }}</span><button type="button" @click="w.remove" :aria-label="`Remove ${w.text}`" class="iconbtn" style="width: 44px; height: 44px"><svg class="ic" aria-hidden="true"><use href="#i-x"></use></svg></button></li>
@@ -1036,14 +1081,14 @@ a{color:#AE3C48}a:hover{color:#6F222C}
 </div>
 
 <div class="card" data-snow="16" style="z-index: 2; display: flex; flex-direction: column; gap: 16px">
-<h2 class="disp" style="font-size: 38px; color: #AE3C48">Tell Santa about Kabir</h2>
+<h2 class="disp" style="font-size: 38px; color: #AE3C48">Tell Santa about {{ V.gifteeName }}</h2>
 <p style="font-weight: 600">What do they love?</p>
 <div style="display: flex; flex-wrap: wrap; gap: 8px">
 <template v-for="(c, $index) in V.interestChips">
 <button type="button" :class="c.cls" @click="c.toggle" :aria-pressed="c.on"><svg class="ic" aria-hidden="true"><use :href="c.icon"></use></svg>{{ c.name }}</button>
 </template>
 </div>
-<label class="field">Budget: {{ V.aiBudgetLabel }}<input type="range" min="300" max="3000" step="100" :value="V.aiBudget" @input="V.onAiBudget" style="accent-color: #B8434F; padding: 0; border: 0; min-height: 44px"></label>
+<label class="field">Budget: {{ V.aiBudgetLabel }}<input type="range" :min="V.aiBudgetMin" :max="V.aiBudgetMax" :step="V.aiBudgetStep" :value="V.aiBudget" @input="V.onAiBudget" style="accent-color: #B8434F; padding: 0; border: 0; min-height: 44px"></label>
 <div style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 18px; background: #EAF2FF"><button type="button" :class="V.geminiCls" @click="V.toggleGemini" :aria-pressed="V.gemini" aria-label="Use Gemini for richer ideas"></button><span style="font-weight: 600">Use Gemini for richer ideas <span style="color: #1D4FB8; font-weight: 500">(optional)</span></span></div>
 <button type="button" class="btn b-gold" data-snow="10" @click="V.askSanta" style="align-self: flex-start"><svg class="ic" aria-hidden="true"><use href="#i-sparkle"></use></svg>{{ V.askLabel }}</button>
 </div>
@@ -1102,7 +1147,8 @@ a{color:#AE3C48}a:hover{color:#6F222C}
 <div class="card" data-snow="16" style="z-index: 2; padding: 0; overflow: hidden">
 <div style="background: #2F6B4F; color: #fff; padding: 18px 22px; display: flex; align-items: center; gap: 14px">
 <svg width="52" height="52" viewBox="0 0 100 100" style="background: rgba(255,255,255,.2); border-radius: 50%" aria-hidden="true"><use href="#av-santa"></use></svg>
-<div><p class="disp" style="font-size: 26px">Chat with your giftee</p><p style="font-size: 14px; opacity: .9; font-weight: 600">You appear as "Secret Santa". They appear as "Giftee".</p></div>
+<div><p class="disp" style="font-size: 26px">{{ V.chatTitle }}</p><p style="font-size: 14px; opacity: .9; font-weight: 600">{{ V.chatSub }}</p></div>
+<div style="margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap" role="group" aria-label="Choose a conversation"><button type="button" :class="V.threadGifteeCls" @click="V.setThreadGiftee" style="box-shadow: none">To: my giftee</button><button type="button" :class="V.threadSantaCls" @click="V.setThreadSanta" style="box-shadow: none">To: my Santa</button></div>
 </div>
 <div role="log" aria-live="polite" aria-label="Anonymous messages" style="padding: 20px; display: flex; flex-direction: column; gap: 12px; min-height: 320px; background: repeating-linear-gradient(0deg, #FFFBF2 0 34px, #FBF4E6 34px 35px)">
 <template v-for="(m, $index) in V.messages">
@@ -1222,6 +1268,7 @@ a{color:#AE3C48}a:hover{color:#6F222C}
 </div>
 </div>
 <p role="status" :style="`font-size: 19px; font-weight: 600; color: ${V.guessColor}`">{{ V.guessMsg }}</p>
+<p style="font-size:15px;color:#5B6A5F">A guess never reveals the answer early. It is checked only when the organiser starts the grand reveal.</p>
 </div>
 </div>
 </section>
@@ -1240,6 +1287,7 @@ a{color:#AE3C48}a:hover{color:#6F222C}
 <div style="display: flex; gap: 10px; flex-wrap: wrap">
 <template v-for="(s, $index) in V.stickers"><button type="button" @click="s.pick" :aria-label="`${s.name} sticker`" :aria-pressed="s.on" :style="`width: 64px; height: 64px; border-radius: 18px; background: #fff; border: 4px solid ${s.ring}; cursor: pointer; padding: 6px; color: #B8434F`"><svg :viewBox="s.vb" style="width: 100%; height: 100%" aria-hidden="true"><use :href="s.sym"></use></svg></button></template>
 </div>
+<label class="field">Send to<select :value="V.cardTarget" @change="V.onCardTarget" style="color: #25362E"><option v-for="p in V.cardRecipients" :value="p.id">{{ p.name }}</option></select></label>
 <label class="field">Message<input type="text" :value="V.cardMsg" @input="V.onCardMsg" maxlength="60" style="color: #25362E"></label>
 <button type="button" class="btn b-gold" data-snow="10" @click="V.sendCard" style="align-self: flex-start"><svg class="ic" aria-hidden="true"><use href="#i-send"></use></svg>{{ V.cardSendLabel }}</button>
 </div>
@@ -1250,7 +1298,7 @@ a{color:#AE3C48}a:hover{color:#6F222C}
 <span class="deco twinkle" style="right: 12%; bottom: 14%; width: 18px; height: 18px; color: #fff; animation-delay: 1s"><svg aria-hidden="true"><use href="#s-sparkle"></use></svg></span>
 <svg class="bob" width="120" height="120" :viewBox="V.stickerVb" style="color: #FF3D8B" aria-hidden="true"><use :href="V.stickerSym"></use></svg>
 <p class="disp" :style="`font-size: 44px; color: ${V.cardInk}; text-align: center; line-height: 1.1; position: relative`">{{ V.cardMsg }}</p>
-<p :style="`font-weight: 700; color: ${V.cardInk}; opacity: .85; position: relative`">With love, your Secret Santa</p>
+<p :style="`font-weight: 700; color: ${V.cardInk}; opacity: .85; position: relative`">A festive card from someone in your exchange</p>
 </div>
 </div>
 </div>
@@ -1263,12 +1311,15 @@ a{color:#AE3C48}a:hover{color:#6F222C}
 <p class="eyebrow" style="color: #2F6B4F">Christmas memories gallery</p>
 <h2 class="disp red-text" style="font-size: 58px">Moments worth unwrapping again.</h2>
 <p style="font-size: 18px">Everyone can add photos privately. Tap a snapshot to take a closer look.</p>
+<button type="button" class="btn b-green" data-snow="10" @click="V.pickPhoto"><svg class="ic" aria-hidden="true"><use href="#i-plus"></use></svg>Add a photo</button>
+<input :ref="V.setPhotoInput" type="file" accept="image/jpeg,image/png" @change="V.onPhoto" hidden>
 </div>
 <div class="g3" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 36px 30px">
 <template v-for="(m, $index) in V.memories">
 <button type="button" class="polaroid rv" @click="m.open" :aria-label="`Open memory: ${m.cap}`" :style="`transform: rotate(${m.rot}deg)`">
 <span :style="`display: block; aspect-ratio: 4 / 3; border-radius: 4px; background: ${m.bg}; position: relative; overflow: hidden`">
-<svg viewBox="0 0 100 75" style="position: absolute; inset: 0; width: 100%; height: 100%" aria-hidden="true"><circle cx="82" cy="14" r="8" fill="#FFF3C4" opacity=".8"></circle><path d="M0 60q25-10 50 0t50 0v15H0z" fill="#fff"></path><use :href="m.a" :x="m.ax" y="18" width="34" height="42" :style="`color: ${m.ac}`"></use><use :href="m.b" :x="m.bx" y="30" width="28" height="32" :style="`color: ${m.bc}`"></use></svg>
+<img v-if="m.img" :src="m.img" alt="" loading="lazy" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover">
+<svg v-else viewBox="0 0 100 75" style="position: absolute; inset: 0; width: 100%; height: 100%" aria-hidden="true"><circle cx="82" cy="14" r="8" fill="#FFF3C4" opacity=".8"></circle><path d="M0 60q25-10 50 0t50 0v15H0z" fill="#fff"></path><use :href="m.a" :x="m.ax" y="18" width="34" height="42" :style="`color: ${m.ac}`"></use><use :href="m.b" :x="m.bx" y="30" width="28" height="32" :style="`color: ${m.bc}`"></use></svg>
 </span>
 <span class="disp" style="display: block; margin-top: 12px; font-size: 22px; color: #25362E">{{ m.cap }}</span>
 </button>
@@ -1298,7 +1349,7 @@ a{color:#AE3C48}a:hover{color:#6F222C}
 </template>
 </div>
 </div>
-<button type="button" class="btn b-gold" data-snow="12" @click="V.raiseCurtain"><svg class="ic" aria-hidden="true"><use href="#i-crown"></use></svg>{{ V.curtainLabel }}</button>
+<button type="button" class="btn b-gold" data-snow="12" @click="V.raiseCurtain" :disabled="V.revealLocked"><svg class="ic" aria-hidden="true"><use href="#i-crown"></use></svg>{{ V.curtainLabel }}</button>
 </div>
 </section>
 
@@ -1306,7 +1357,8 @@ a{color:#AE3C48}a:hover{color:#6F222C}
 <div class="overlay" role="dialog" aria-modal="true" aria-label="Memory">
 <div class="polaroid" style="max-width: 640px; width: 100%; transform: rotate(-1deg); cursor: default">
 <span :style="`display: block; aspect-ratio: 4 / 3; border-radius: 4px; background: ${V.lb.bg}; position: relative; overflow: hidden`">
-<svg viewBox="0 0 100 75" style="position: absolute; inset: 0; width: 100%; height: 100%" aria-hidden="true"><circle cx="82" cy="14" r="8" fill="#FFF3C4" opacity=".8"></circle><path d="M0 60q25-10 50 0t50 0v15H0z" fill="#fff"></path><use :href="V.lb.a" :x="V.lb.ax" y="18" width="34" height="42" :style="`color: ${V.lb.ac}`"></use><use :href="V.lb.b" :x="V.lb.bx" y="30" width="28" height="32" :style="`color: ${V.lb.bc}`"></use></svg>
+<img v-if="V.lb.img" :src="V.lb.img" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover">
+<svg v-else viewBox="0 0 100 75" style="position: absolute; inset: 0; width: 100%; height: 100%" aria-hidden="true"><circle cx="82" cy="14" r="8" fill="#FFF3C4" opacity=".8"></circle><path d="M0 60q25-10 50 0t50 0v15H0z" fill="#fff"></path><use :href="V.lb.a" :x="V.lb.ax" y="18" width="34" height="42" :style="`color: ${V.lb.ac}`"></use><use :href="V.lb.b" :x="V.lb.bx" y="30" width="28" height="32" :style="`color: ${V.lb.bc}`"></use></svg>
 </span>
 <span class="disp" style="display: block; margin-top: 14px; font-size: 30px; color: #25362E">{{ V.lb.cap }}</span>
 <button type="button" class="btn b-red b-sm" @click="V.closeLightbox" style="margin-top: 12px"><svg class="ic" aria-hidden="true"><use href="#i-x"></use></svg>Close</button>
@@ -1413,8 +1465,8 @@ a{color:#AE3C48}a:hover{color:#6F222C}
 </div>
 </div>
 <div>
-<p class="eyebrow" style="color: #FFE38A; margin-bottom: 12px">Under the hood</p>
-<p style="font-size: 16px; line-height: 1.8">FastAPI · SQLite or AWS DynamoDB · Private local or S3 storage · Access control · Docker · Automated tests · Installable PWA</p>
+<p class="eyebrow" style="color: #FFE38A; margin-bottom: 12px">Credits</p>
+<p style="font-size: 16px; line-height: 1.8">Designed and built with care by V. S. S. Bandaru. Festive illustrations, interactions and the SantaVerse experience were created for this project.</p>
 </div>
 </div>
 <div data-snow="ground" aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: 0; height: 26px; background: #fff; border-radius: 40% 40% 0 0 / 100% 100% 0 0; box-shadow: 0 -4px 0 #DCEBF7 inset"></div>

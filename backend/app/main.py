@@ -36,6 +36,17 @@ def rate(key,limit=15,window=60):
             for k in list(rates):
                 if not rates[k] or rates[k][-1]<now-3600: rates.pop(k,None)
 def ip(request): return request.client.host if request.client else "unknown"
+def device(request):
+    """Short, non-identifying label for the sessions list, e.g. "Mac · Chrome"."""
+    ua=request.headers.get("user-agent","")
+    os_name=next((n for k,n in (("iPhone","iPhone"),("iPad","iPad"),("Android","Android"),("Mac OS X","Mac"),("Windows","Windows"),("Linux","Linux")) if k in ua),"Device")
+    browser=next((n for k,n in (("Edg/","Edge"),("OPR/","Opera"),("Firefox/","Firefox"),("Chrome/","Chrome"),("Safari/","Safari")) if k in ua),"Browser")
+    return os_name+" · "+browser
+def fresh_code(s):
+    taken={g["code"] for g in s["groups"].values()}
+    code=join_code()
+    while code in taken: code=join_code()
+    return code
 def session(s,request):
     raw=request.cookies.get(COOKIE,"")
     record=s["sessions"].get(digest(raw))
@@ -85,13 +96,13 @@ def register(request:Request,d:dict=Body(...)):
     rate("register:"+ip(request),8,300)
     name=text(d,"name",60); email=text(d,"email",160).lower()
     password=text(d,"password",128)
-    if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+",email) or len(password)<10: fail("Use a valid email and a password of at least 10 characters.")
+    if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+",email) or len(password)<8: fail("Use a valid email and a password of at least 8 characters.")
     uid=new_id(); pw=password_hash(password)
     def mutate(s):
         if any(u.get("email")==email for u in s["users"].values()): fail("Account already exists. Sign in instead.",409)
         s["users"][uid]={"name":name,"email":email,"password":pw,"avatar":"gift"}
         s["sessions"].pop(digest(request.cookies.get(COOKIE,"")),None)
-        secret=issue_session(s,uid); return sign_in_response(secret,uid,s)
+        secret=issue_session(s,uid,device=device(request)); return sign_in_response(secret,uid,s)
     return db.update(mutate)
 @app.post("/api/login")
 def login(request:Request,d:dict=Body(...)):
@@ -104,7 +115,7 @@ def login(request:Request,d:dict=Body(...)):
     def mutate(s):
         if uid not in s["users"]: fail("Account not found.",401)
         s["sessions"].pop(digest(request.cookies.get(COOKIE,"")),None)
-        return sign_in_response(issue_session(s,uid),uid,s)
+        return sign_in_response(issue_session(s,uid,device=device(request)),uid,s)
     return db.update(mutate)
 @app.post("/api/logout")
 def logout(request:Request,d:dict=Body(default={})):
@@ -119,7 +130,9 @@ def profile(request:Request,d:dict=Body(...)):
     def mutate(s):
         uid=auth(s,request); avatar=text(d,"avatar",12)
         if avatar not in AVATARS: fail("Choose a festive avatar.")
-        s["users"][uid].update(name=text(d,"name",60),avatar=avatar); return me_view(s,uid)
+        bg=text(d,"avatar_bg",7,False,s["users"][uid].get("avatar_bg",""))
+        if bg and bg not in AVATAR_BGS: fail("Choose one of the avatar backgrounds.")
+        s["users"][uid].update(name=text(d,"name",60),avatar=avatar,avatar_bg=bg); return me_view(s,uid)
     return db.update(mutate)
 @app.post("/api/demo")
 def demo(request:Request,d:dict=Body(default={})):
@@ -143,7 +156,8 @@ def demo(request:Request,d:dict=Body(default={})):
         for i,uid in enumerate(ids): g["wishlists"][uid]={"interests":likes[i],"likes":"Thoughtful, useful gifts","avoid":"No oversized items","share_ai":False}
         event(g,"Six fictional friends joined the workshop.")
         s["groups"][g["id"]]=g
-        secret=issue_session(s,ids[0],g["id"])
+        g["code"]=fresh_code(s)
+        secret=issue_session(s,ids[0],g["id"],device(request))
         return sign_in_response(secret,ids[0],s,True)
     return db.update(mutate)
 @app.post("/api/demo/switch")
@@ -154,6 +168,27 @@ def switch(request:Request,d:dict=Body(...)):
         g=s["groups"].get(gid); uid=text(d,"uid",40)
         if not g or uid not in g["members"]: fail("Demo participant not found.",404)
         record["uid"]=uid; return me_view(s,uid)
+    return db.update(mutate)
+
+@app.get("/api/sessions")
+def list_sessions(request:Request):
+    """The caller's own signed-in devices. Ids are a prefix of the stored hash, never the cookie secret."""
+    s,_=db.read(); current=session(s,request); uid=current["uid"]
+    mine=digest(request.cookies.get(COOKIE,""))
+    now=time.time()
+    rows=[{"id":k[:16],"device":v.get("device") or "Earlier sign-in","created":v.get("created"),"current":k==mine}
+          for k,v in s["sessions"].items() if v["uid"]==uid and v["expires"]>now and v.get("demo_group")==current.get("demo_group")]
+    return sorted(rows,key=lambda r:(not r["current"],-(r["created"] or 0)))
+@app.post("/api/sessions/revoke")
+def revoke_sessions(request:Request,d:dict=Body(...)):
+    def mutate(s):
+        record=session(s,request); uid=record["uid"]; mine=digest(request.cookies.get(COOKIE,""))
+        target=text(d,"id",16,False); others=d.get("others") is True
+        if not target and not others: fail("Choose a session to sign out.")
+        gone=[k for k,v in s["sessions"].items() if v["uid"]==uid and k!=mine and (others or k.startswith(target))]
+        if target and not gone: fail("Session not found.",404)
+        for k in gone: s["sessions"].pop(k,None)
+        return {"signed_out":len(gone)}
     return db.update(mutate)
 
 @app.get("/api/auth/google")
@@ -190,8 +225,8 @@ def google_callback(request:Request,code:str="",state:str=""):
             if any(u.get("email")==email for u in s["users"].values()): fail("This email already has a password account. Use email sign-in.",409)
             uid=new_id(); s["users"][uid]={"name":str(info.get("name") or email.split("@")[0])[:60],"email":email,"google_sub":info["sub"],"avatar":"gift"}
         s["sessions"].pop(digest(request.cookies.get(COOKIE,"")),None)
-        secret=issue_session(s,uid)
-        res=RedirectResponse("/#app",303); set_cookie(res,secret); res.delete_cookie("sv_oauth"); return res
+        secret=issue_session(s,uid,device=device(request))
+        res=RedirectResponse("/redesign/?page=exchange",303); set_cookie(res,secret); res.delete_cookie("sv_oauth"); return res
     return db.update(mutate)
 
 @app.get("/api/groups")
@@ -204,7 +239,7 @@ def create(request:Request,d:dict=Body(...)):
         uid=auth(s,request)
         if s["users"][uid].get("demo"): fail("Demo mode uses one fictional exchange. Sign in to create your own.")
         if sum(g["owner"]==uid for g in s["groups"].values())>=12: fail("Group limit reached.")
-        g=make_group(uid,d); s["groups"][g["id"]]=g; return group_view(s,g,uid)
+        g=make_group(uid,d); g["code"]=fresh_code(s); s["groups"][g["id"]]=g; return group_view(s,g,uid)
     return db.update(mutate)
 @app.post("/api/join")
 def join(request:Request,d:dict=Body(...)):
@@ -249,7 +284,18 @@ def delete_account(request:Request,d:dict=Body(...)):
         for gid,g in list(s["groups"].items()):
             if uid not in g["members"]: continue
             if g["owner"]==uid:
-                keys += [p["key"] for p in g["gallery"]]; del s["groups"][gid]; continue
+                others=[m for m in g["members"] if m!=uid]
+                if not others:
+                    keys += [p["key"] for p in g["gallery"]]; del s["groups"][gid]; continue
+                # Hand the exchange to the next member so it survives the organiser leaving.
+                played=uid in players(g)
+                g["owner"]=others[0]; g["organiser_plays"]=True
+                event(g,"The organiser left. "+s["users"].get(others[0],{}).get("name","Another member")+" now runs this exchange.")
+                if not played:
+                    g["members"]=others
+                    keys += [p["key"] for p in g["gallery"] if p["author"]==uid]
+                    g["gallery"]=[p for p in g["gallery"] if p["author"]!=uid]
+                    continue
             # Explicit account deletion: do not leave invalid assignment state.
             if g["phase"]!="waiting":
                 g.update(assignments={},opened=[],tracking={},messages=[],reports=[],guesses={},cards=[],phase="waiting")
@@ -270,23 +316,46 @@ def ai(gid:str,request:Request,d:dict=Body(...)):
     recipient=g["assignments"].get(uid)
     w=g["wishlists"].get(recipient,{})
     question=text(d,"question",400,False)
-    # User consent permits sending a question; recipient opt-in permits preference text.
+    # Interests the giver picked themselves (chips in Room 5): short words only.
+    picked=d.get("interests") if isinstance(d.get("interests"),list) else []
+    picked=[x.strip()[:20] for x in picked if isinstance(x,str) and x.strip()][:9]
+    # The giver may aim below the group budget, never above it.
+    try: budget=float(d.get("budget",g["budget"]))
+    except (TypeError,ValueError): budget=float(g["budget"])
+    budget=max(1.0,min(float(g["budget"]),budget))
+    # User consent permits sending a question; recipient opt-in permits sending their wishlist text.
     optin=w.get("share_ai") is True
     preferences=" ".join(w.get(k,"") for k in ("interests","likes"))
     avoided=w.get("avoid","")
-    if d.get("external") and optin:
-        return get_ideas(preferences,g["budget"],g["currency"],question,d.get("concise") is True,True,avoided)
-    return get_ideas(preferences,g["budget"],g["currency"],question,d.get("concise") is True,False,avoided)
+    external=d.get("external") is True
+    if external and not optin:
+        # Only the giver's own words may leave the server.
+        preferences,avoided="",""
+    result=get_ideas((preferences+" "+" ".join(picked)).strip(),budget,g["currency"],question,d.get("concise") is True,external,avoided)
+    result["recipient_opt_in"]=optin
+    return result
 @app.get("/api/groups/{gid}/qr")
-def qr(gid:str,request:Request):
+def qr(gid:str,request:Request,format:str="svg"):
     s,_=db.read(); uid=auth(s,request); g=member(s,gid,uid)
     from reportlab.graphics.barcode.qr import QrCodeWidget
     from reportlab.graphics.shapes import Drawing
     from reportlab.graphics import renderSVG
-    url=ORIGIN+"/?join="+g["code"]+"#app"
-    code=QrCodeWidget(url); x,y,x2,y2=code.getBounds()
+    url=ORIGIN+"/?join="+g["code"]
+    code=QrCodeWidget(url)
+    if format=="path":
+        # Module matrix as one SVG path, so the redesign can draw it inside its own frame.
+        code.qr.make(); rows=code.qr.modules
+        path="".join(f"M{c} {r}h1v1h-1z" for r,row in enumerate(rows) for c,dark in enumerate(row) if dark)
+        return {"size":len(rows),"path":path,"url":url}
+    x,y,x2,y2=code.getBounds()
     scale=200/(x2-x); drawing=Drawing(200,200,transform=[scale,0,0,scale,0,0]); drawing.add(code)
     return Response(renderSVG.drawToString(drawing),media_type="image/svg+xml")
+@app.get("/api/groups/{gid}/pairs")
+def pairs(gid:str,request:Request):
+    """The full giver-to-recipient list. Refused for everyone, organiser included, until the grand reveal."""
+    s,_=db.read(); uid=auth(s,request); g=member(s,gid,uid)
+    if g["phase"]!="revealed": fail("Assignments stay secret until the grand reveal. Not even the organiser can list them.",403)
+    return [{"giver":user_public(s,a),"recipient":user_public(s,b)} for a,b in g["assignments"].items()]
 @app.post("/api/groups/{gid}/photo")
 def add_photo(gid:str,request:Request,d:dict=Body(...)):
     s,_=db.read(); uid=auth(s,request); g=member(s,gid,uid)
@@ -321,8 +390,9 @@ def delete_photo(gid:str,key:str,request:Request,d:dict=Body(...)):
     result=db.update(mutate); media.delete(key); return result
 
 @app.get("/",include_in_schema=False)
-def redesigned_home():
-    """Make the approved redesign the default local entry point."""
-    return RedirectResponse("/redesign/",status_code=307)
+def redesigned_home(request:Request):
+    """Make the approved redesign the default local entry point, keeping ?join=CODE invitations."""
+    query=request.url.query
+    return RedirectResponse("/redesign/"+("?"+query if query else ""),status_code=307)
 
 app.mount("/",StaticFiles(directory=ROOT/"frontend",html=True),name="frontend")

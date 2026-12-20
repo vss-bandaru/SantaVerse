@@ -2,7 +2,7 @@
 **A little mystery. A universe of joy.**  
 A local-first Secret Santa platform with confidential assignment draws, constraint-aware dropout repair, optional Gemini assistance, and an immersive festive interface.
 
-> **Current integration status:** The FastAPI backend and original API-connected client are functional and tested. The new Vue redesign is now the default visual experience, but its eight rooms still use isolated demonstration data while backend integration is completed. Simulated room actions are not presented as persisted production actions.
+> **Current integration status:** The Vue redesign is the default, API-connected client. Its account, exchange, matching, recommendations, social, celebration, media, and workshop rooms read and write through the FastAPI backend. “Explore the demo” creates an isolated fictional server-side exchange, while signed-in accounts persist to the configured local or AWS storage.
 
 ## Start here (Apple Silicon macOS)
 1. Extract the ZIP; open the **SantaVerse** directory in PyCharm. Open Terminal in that directory.
@@ -14,7 +14,7 @@ A local-first Secret Santa platform with confidential assignment draws, constrai
    ./scripts/start-local.sh
    ```
 4. Open **http://localhost:8000** in Chrome or Safari. It now opens the approved redesign automatically. No AWS credentials, npm, Node, or Gemini key are needed for the local app.
-5. Explore the eight interactive rooms, snowfall, door transitions, matching demonstration and organiser/participant presentation. These redesigned room interactions currently use sample data.
+5. Explore the eight interactive rooms, snowfall, door transitions, real matching workflow and organiser/participant views. Use **Explore the demo** for safe fictional data, or create an account to persist your own exchanges.
 
 The first installation needs Internet access to download Python dependencies. All application visuals, CSS, JavaScript, icons, audio synthesis and local gift suggestions run locally. Animation libraries (GSAP, tsParticles, canvas-confetti), Lucide icons and fonts are bundled in `frontend/vendor/` (see its LICENSES.md), so no CDN is used. Use PyCharm's Python interpreter at `.venv/bin/python`.
 
@@ -30,11 +30,11 @@ Open http://localhost:8000. Stop with Ctrl+C or `docker compose down`. Named vol
 1. Open the landing page and interact with the hanging ornaments, gift stack and accumulated snow.
 2. Scroll through the workshop story and eight-module journey.
 3. Use the module map or room navigation to demonstrate the door transition.
-4. Open the Matching room to explain SmartMatch and SmartRepair. The visual interaction is illustrative; the tested backend remains the source of truth for real assignments.
-5. Explore the Santa AI, Social Gifting and Celebration rooms as interface demonstrations.
-6. Explain that Phase C replaces the isolated sample state with the existing FastAPI endpoints before the redesign is treated as the complete application client.
+4. Open the Matching room to run the server-side SmartMatch flow, unwrap the active participant’s recipient, and explain SmartRepair’s purchased-gift protection.
+5. Explore the API-backed Santa AI, anonymous message threads, gift tracking, thank-you notes, greeting card, photo gallery and grand reveal.
+6. Use the fictional role switcher to show organiser and participant views without exposing a real exchange.
 
-The preserved original frontend contains the real API-connected organiser and participant workflow and remains an implementation reference during integration.
+The preserved original frontend remains a rollback and implementation reference; the redesign is the primary client.
 
 ## Configuration (all optional)
 Copy `.env.example` to `.env` if the setup script did not. Edit in PyCharm and restart the server after changes. Do not share or commit `.env`. The app serves both frontend and API at one origin; no frontend build process is required.
@@ -76,7 +76,7 @@ Browser smoke starts a temporary server on 8765 and writes screenshots one direc
 
 ## Files and docs
 - `backend/app/` – FastAPI, repository, business rules, matching algorithm, authentication, AI and photo storage.
-- `frontend/redesign/` – approved immersive Vue redesign and current default entry experience; room data is presently an isolated UI demonstration.
+- `frontend/redesign/` – approved immersive Vue redesign, current default entry experience, and primary API-connected client.
 - `frontend/` – preserved original API-connected frontend assets and PWA implementation, retained as a rollback and integration reference.
 - `docs/TECHNICAL_GUIDE.md` – complete technical handbook, code walkthrough, API map and interview preparation.
 - `docs/DEMO_SCRIPT.md` – recommended under-three-minute demo and submission summary.
@@ -94,4 +94,4 @@ Browser smoke starts a temporary server on 8765 and writes screenshots one direc
 - **cloud errors**: switch back to SQLite for demo (data stores are separate). Check credentials, region and table key. Never expose credentials in screenshots.
 
 ## Important limitations
-This is a working local-first hackathon prototype, not an independently audited production service. The backend/API tests and static frontend checks pass, but the default Vue redesign still requires real API integration. The preserved original frontend uses native JavaScript and is API-connected; the redesign uses locally bundled Vue 3. Passwords use scrypt, not Argon2. Group activity uses bounded polling rather than WebSockets. Automatic email, push while the app is closed, email verification, password reset and live retailer pricing are deferred. Google OAuth, DynamoDB and S3 require separate configuration and verification. Real public deployment should add a precompiled Vue template, full CSRF review, HTTPS, distributed rate limiting, durable reminder jobs, stronger upload decoding, normalized storage, backup/recovery and security testing.
+This is a working local-first hackathon prototype, not an independently audited production service. The backend/API tests and static frontend checks cover the API-connected Vue redesign; the preserved native-JavaScript frontend remains a fallback. Passwords use scrypt, not Argon2. Group activity uses bounded polling rather than WebSockets. Automatic email, push while the app is closed, email verification, password reset and live retailer pricing are deferred. Google OAuth, DynamoDB and S3 require separate configuration and verification. Real public deployment should add a precompiled Vue template, full CSRF review, HTTPS, distributed rate limiting, durable reminder jobs, stronger upload decoding, normalized storage, backup/recovery and security testing.

@@ -51,7 +51,7 @@ class ExchangeTests(unittest.TestCase):
         c,cid=self.account("Chris")
         d,did=self.account("Dina")
         outsider,_=self.account("Outsider")
-        payload={"name":"Winter Exchange","budget":1000,"currency":"INR"}
+        payload={"name":"Winter Exchange","budget":1000,"currency":"INR","event_date":"2000-12-26T18:00:00+00:00","deadline":"2000-12-24T18:00:00+00:00"}
         created=a.post("/api/groups",json=payload)
         self.assertEqual(created.status_code,200,created.text)
         g=created.json(); gid=g["id"]; path="/api/groups/"+gid; act=path+"/action"
@@ -67,6 +67,8 @@ class ExchangeTests(unittest.TestCase):
         self.assertNotIn(unwrapped["recipient"]["id"],(aid,bid))
         self.assertNotIn("assignments",unwrapped)
         self.assertEqual(a.post(act,json={"action":"message","body":"A secret hello!"}).status_code,200)
+        self.assertEqual(a.post(act,json={"action":"card","body":"Merry Christmas, Bella!","theme":"Red","target":bid}).status_code,200)
+        self.assertEqual(b.get(path).json()["cards"][0]["text"],"Merry Christmas, Bella!")
         receiver={bid:b,cid:c,did:d}[unwrapped["recipient"]["id"]]
         msgs=receiver.get(path).json()["messages"]
         self.assertEqual(msgs[0]["direction"],"received")
@@ -93,6 +95,16 @@ class ExchangeTests(unittest.TestCase):
         ga=a.get("/api/groups").json()[0]["id"]; gb=b.get("/api/groups").json()[0]["id"]
         self.assertNotEqual(ga,gb)
         self.assertEqual(a.get("/api/groups/"+gb).status_code,404)
+    def test_reveal_waits_for_christmas_day(self):
+        a,_=self.account("EarlyA"); b,_=self.account("EarlyB"); c,_=self.account("EarlyC")
+        future=(datetime.now(timezone.utc)+timedelta(days=370)).replace(month=12,day=26,hour=18,minute=0,second=0,microsecond=0)
+        g=a.post("/api/groups",json={"name":"Future Christmas","event_date":future.isoformat()}).json()
+        path="/api/groups/"+g["id"]; act=path+"/action"
+        for user in (b,c): user.post("/api/join",json={"code":g["code"]})
+        a.post(act,json={"action":"draw"})
+        view=a.get(path).json()
+        self.assertTrue(view["reveal_locked"])
+        self.assertEqual(a.post(act,json={"action":"ceremony","confirm":True}).status_code,409)
         group=a.get("/api/groups/"+ga).json()
         self.assertEqual(a.post("/api/demo/switch",json={"uid":group["members"][1]["id"]}).status_code,200)
         self.assertEqual(a.post("/api/groups/"+ga+"/action",json={"action":"draw"}).status_code,403)
@@ -173,5 +185,82 @@ class ExchangeTests(unittest.TestCase):
         self.assertEqual(c.get("/api/me").status_code,401)
         self.assertEqual(c.post("/api/demo",json={},headers={"Origin":"https://evil.example"}).status_code,403)
         self.assertEqual(c.post("/api/demo",data="not json").status_code,415)
+
+
+class RedesignIntegrationTests(unittest.TestCase):
+    """Backend behaviour the redesigned frontend relies on."""
+    def setUp(self):
+        rates.clear()
+    def account(self, label):
+        c=TestClient(app)
+        r=c.post("/api/register",json={"name":label,"email":label.lower()+"@example.test","password":"festive8"})
+        self.assertEqual(r.status_code,200,r.text)
+        return c,r.json()["id"]
+    def test_organise_only_and_secrecy(self):
+        org,oid=self.account("OnlyOrganiser")
+        people=[self.account(n) for n in ("Ira","Jai","Kia")]
+        g=org.post("/api/groups",json={"name":"Office","participating":False,"event_date":"2000-12-26T18:00:00+00:00","deadline":"2000-12-24T18:00:00+00:00"}).json()
+        self.assertEqual(len(g["code"]),6)
+        self.assertFalse(g["plays"])
+        path="/api/groups/"+g["id"]; act=path+"/action"
+        for c,_ in people: self.assertEqual(c.post("/api/join",json={"code":g["code"]}).status_code,200)
+        self.assertEqual(org.post(act,json={"action":"exclude","giver":oid,"recipient":people[0][1]}).status_code,400)
+        drawn=org.post(act,json={"action":"draw"}); self.assertEqual(drawn.status_code,200,drawn.text)
+        self.assertFalse(drawn.json()["has_assignment"])
+        self.assertEqual(drawn.json()["count"],3)
+        # Nobody, organiser included, can list the pairs before the reveal.
+        self.assertEqual(org.get(path+"/pairs").status_code,403)
+        self.assertEqual(people[0][0].get(path+"/pairs").status_code,403)
+        self.assertNotIn("reveal",drawn.json())
+        for c,_ in people: self.assertEqual(c.post(act,json={"action":"unwrap"}).status_code,200)
+        self.assertEqual(org.post(act,json={"action":"unwrap"}).status_code,400)
+        self.assertEqual(org.post(act,json={"action":"ceremony","confirm":True}).status_code,200)
+        listed=org.get(path+"/pairs"); self.assertEqual(listed.status_code,200)
+        self.assertEqual(len(listed.json()),3)
+        self.assertNotIn(oid,[p["giver"]["id"] for p in listed.json()])
+    def test_message_threads_and_new_code(self):
+        a,aid=self.account("ThreadA"); b,bid=self.account("ThreadB"); c,cid=self.account("ThreadC")
+        g=a.post("/api/groups",json={"name":"Threads"}).json(); path="/api/groups/"+g["id"]; act=path+"/action"
+        for u in (b,c): u.post("/api/join",json={"code":g["code"]})
+        a.post(act,json={"action":"draw"})
+        for u in (a,b,c): u.post(act,json={"action":"unwrap"})
+        views={x:u.get(path).json() for x,u in (("a",a),("b",b),("c",c))}
+        giftee_of_a=views["a"]["recipient"]["id"]
+        receiver={bid:b,cid:c}[giftee_of_a]
+        self.assertEqual(a.post(act,json={"action":"message","body":"Hello giftee"}).status_code,200)
+        got=[m for m in receiver.get(path).json()["messages"] if m["body"]=="Hello giftee"][0]
+        self.assertEqual(got["thread"],"santa")
+        self.assertEqual(got["direction"],"received")
+        mine=[m for m in a.get(path).json()["messages"] if m["body"]=="Hello giftee"][0]
+        self.assertEqual(mine["thread"],"giftee")
+        self.assertEqual(receiver.post(act,json={"action":"message","body":"Hi Santa","direction":"giver"}).status_code,200)
+        back=[m for m in a.get(path).json()["messages"] if m["body"]=="Hi Santa"][0]
+        self.assertEqual(back["thread"],"giftee")
+        old=g["code"]
+        self.assertEqual(b.post(act,json={"action":"new_code"}).status_code,403)
+        fresh=a.post(act,json={"action":"new_code"}).json()["code"]
+        self.assertNotEqual(fresh,old); self.assertEqual(len(fresh),6)
+        qr=a.get(path+"/qr?format=path").json()
+        self.assertGreater(qr["size"],20); self.assertIn(fresh,qr["url"])
+    def test_sessions_profile_and_handover(self):
+        a,aid=self.account("HandA"); b,bid=self.account("HandB")
+        second=TestClient(app)
+        self.assertEqual(second.post("/api/login",json={"email":"handa@example.test","password":"festive8"}).status_code,200)
+        rows=a.get("/api/sessions").json()
+        self.assertEqual(len(rows),2); self.assertTrue(rows[0]["current"])
+        other=[r for r in rows if not r["current"]][0]
+        self.assertEqual(a.post("/api/sessions/revoke",json={"id":other["id"]}).json()["signed_out"],1)
+        self.assertEqual(second.get("/api/me").status_code,401)
+        self.assertEqual(a.post("/api/profile",json={"name":"HandA","avatar":"av-elf","avatar_bg":"#DDF5E6"}).json()["avatar_bg"],"#DDF5E6")
+        self.assertEqual(a.post("/api/profile",json={"name":"HandA","avatar":"av-elf","avatar_bg":"#000000"}).status_code,400)
+        g=a.post("/api/groups",json={"name":"Handover"}).json(); path="/api/groups/"+g["id"]
+        b.post("/api/join",json={"code":g["code"]})
+        self.assertEqual(a.post("/api/account/delete",json={"confirm":"DELETE"}).status_code,200)
+        view=b.get(path)
+        self.assertEqual(view.status_code,200)
+        self.assertTrue(view.json()["organiser"])
+    def test_join_link_redirect_keeps_code(self):
+        r=TestClient(app).get("/?join=ABC234",follow_redirects=False)
+        self.assertEqual(r.headers["location"],"/redesign/?join=ABC234")
 
 if __name__=="__main__": unittest.main()

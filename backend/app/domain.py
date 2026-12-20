@@ -8,7 +8,12 @@ from .matching import match_people, ImpossibleMatch
 
 CURRENCIES=["INR","USD","EUR","GBP","CAD","AUD","JPY","SGD","AED","CHF","NZD"]
 # Avatars are icon identifiers rendered as vector medallions in the frontend (no emoji).
-AVATARS=["gift","tree-pine","star","snowflake","candy-cane","bell-ring","cookie","sparkles","heart","crown","moon-star","music"]
+AVATARS=["gift","tree-pine","star","snowflake","candy-cane","bell-ring","cookie","sparkles","heart","crown","moon-star","music",
+         # Character avatars drawn by the festive redesign (frontend/redesign).
+         "av-elf","av-deer","av-snow","av-penguin","av-ginger","av-bear","av-santa","av-owl"]
+AVATAR_BGS=["#FDE2EA","#DDF5E6","#DCEBFF","#EDE3FF","#FFF1C9","#FFE1D2"]
+CODE_ALPHABET="ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # no 0/O or 1/I look-alikes
+def join_code(): return "".join(secrets.choice(CODE_ALPHABET) for _ in range(6))
 # Accounts created before v1.1 stored emoji avatars; map them so old data still renders.
 LEGACY_AVATARS={"\U0001F385":"gift","\U0001F98C":"tree-pine","\u26C4":"snowflake","\U0001F9DD":"star","\U0001F43B":"cookie","\U0001F427":"bell-ring","\U0001F98A":"sparkles","\U0001F384":"tree-pine","\u2B50":"star","\U0001F381":"gift","\U0001F36A":"cookie","\U0001F9F8":"heart"}
 def avatar_id(value): return value if value in AVATARS else LEGACY_AVATARS.get(value,"gift")
@@ -27,9 +32,12 @@ def datefield(data,key,default):
         return d.astimezone(timezone.utc).isoformat()
     except ValueError: fail(f"{key} must be a date with timezone.")
 def stamp(): return datetime.now(timezone.utc).isoformat()
+def reveal_time(g):
+    event=datetime.fromisoformat(g["event_date"].replace("Z","+00:00"))
+    return datetime(event.year,12,25,tzinfo=timezone.utc)
 def make_group(owner,data, demo=False):
     now=datetime.now(timezone.utc)
-    g={"id":new_id(),"owner":owner,"code":secrets.token_hex(5).upper(),"members":[owner],"demo":demo,
+    g={"id":new_id(),"owner":owner,"code":join_code(),"members":[owner],"demo":demo,"organiser_plays":True,
        "exclusions":[],"previous":[],"avoid_previous":True,"assignments":{},"opened":[],"phase":"waiting",
        "wishlists":{},"tracking":{},"messages":[],"reports":[],"guesses":{},"cards":[],"gallery":[],
        "activity":[],"created":stamp(),"updated":stamp(),"round":1}
@@ -53,6 +61,15 @@ def settings(g,data):
     if deadline>event_date: fail("Gift deadline must be on or before the event.")
     g.update(name=name,kind=kind,currency=currency,budget=amount,event_date=event_date,deadline=deadline,
              description=text(data,"description",250,False,g.get("description","")))
+    if "participating" in data:
+        # Organise-only: the organiser runs the exchange without giving or receiving a gift.
+        g["organiser_plays"]=data.get("participating") is not False
+        if not g["organiser_plays"]:
+            g["exclusions"]=[p for p in g.get("exclusions",[]) if g["owner"] not in p]
+def players(g):
+    """Members who give and receive gifts. An organise-only organiser is a member but not a player."""
+    if g.get("organiser_plays",True): return list(g["members"])
+    return [m for m in g["members"] if m!=g["owner"]]
 def event(g,summary):
     g["activity"].append({"id":new_id(),"text":summary,"time":stamp()})
     g["activity"]=g["activity"][-35:]
@@ -65,12 +82,12 @@ def organizer(g,uid):
     if g["owner"]!=uid: fail("Only the organiser can do that.",403)
 def user_public(s,uid):
     u=s["users"].get(uid,{})
-    return {"id":uid,"name":u.get("name","Former participant"),"avatar":avatar_id(u.get("avatar","gift"))}
+    return {"id":uid,"name":u.get("name","Former participant"),"avatar":avatar_id(u.get("avatar","gift")),"avatar_bg":u.get("avatar_bg","")}
 def me_view(s,uid):
     u=s["users"][uid]
     return {**user_public(s,uid),"email":u.get("email",""),"demo":bool(u.get("demo"))}
 def group_summary(g,uid):
-    return {k:g[k] for k in ["id","name","kind","budget","currency","event_date","deadline","phase","updated"]}|{"role":"organiser" if uid==g["owner"] else "participant","count":len(g["members"]),"avatar": {"Friends":"gift","Family":"house","College":"graduation-cap","Work":"briefcase"}.get(g["kind"],"tree-pine")}
+    return {k:g[k] for k in ["id","name","kind","budget","currency","event_date","deadline","phase","updated"]}|{"role":"organiser" if uid==g["owner"] else "participant","count":len(players(g)),"organiser_plays":g.get("organiser_plays",True),"avatar": {"Friends":"gift","Family":"house","College":"graduation-cap","Work":"briefcase"}.get(g["kind"],"tree-pine")}
 def group_view(s,g,uid):
     own_recipient=g["assignments"].get(uid)
     revealed=uid in g["opened"] or g["phase"]=="revealed"
@@ -78,18 +95,25 @@ def group_view(s,g,uid):
     for m in g["messages"]:
         if uid in (m["sender"],m["recipient"]):
             sent=m["sender"]==uid
+            # Which conversation this belongs to, from the viewer's side, without naming the other person:
+            # "giftee" = with the person you give to; "santa" = with your own Secret Santa.
+            to_role=m.get("to_role") or ("giftee" if g["assignments"].get(m["sender"])==m["recipient"] else "santa")
+            thread=to_role if sent else ("santa" if to_role=="giftee" else "giftee")
             messages.append({"id":m["id"],"body":m["body"],"time":m["time"],"direction":"sent" if sent else "received",
-                             "kind":m["kind"],"reported":m["id"] in g["reports"]})
+                             "kind":m["kind"],"thread":thread,"reported":m["id"] in g["reports"]})
+    reveal_at=reveal_time(g)
     view=group_summary(g,uid)|{
         "description":g["description"],"code":g["code"],"members":[user_public(s,m) for m in g["members"]],
         "wishlist":g["wishlists"].get(uid,{"interests":"","likes":"","avoid":"","share_ai":False}),
         "has_assignment":bool(own_recipient),"recipient":user_public(s,own_recipient) if own_recipient and revealed else None,
         "recipient_wishlist":{k:v for k,v in g["wishlists"].get(own_recipient,{}).items() if k!="share_ai"} if own_recipient and revealed else None,
         "recipient_ai_opt_in":bool(g["wishlists"].get(own_recipient,{}).get("share_ai")) if revealed else False,
-        "tracking":g["tracking"].get(uid,"Not started"),"ready":sum(g["tracking"].get(p) in ("Purchased","Wrapped","Delivered") for p in g["members"]),
+        "tracking":g["tracking"].get(uid,"Not started"),"ready":sum(g["tracking"].get(p) in ("Purchased","Wrapped","Delivered") for p in players(g)),
+        "owner":g["owner"],"players":players(g),"plays":uid in players(g),
         "messages":messages[-80:],"activity":g["activity"],
         "guess":g["guesses"].get(uid),"cards":[{"text":c["text"],"theme":c["theme"],"time":c["time"]} for c in g["cards"] if c["recipient"]==uid],
-        "gallery":g["gallery"],"round":g["round"],"organiser":g["owner"]==uid
+        "gallery":g["gallery"],"round":g["round"],"organiser":g["owner"]==uid,
+        "reveal_at":reveal_at.isoformat(),"reveal_locked":g["phase"]!="revealed" and datetime.now(timezone.utc)<reveal_at
     }
     if g["owner"]==uid:
         view.update(exclusions=g["exclusions"],avoid_previous=g["avoid_previous"],
@@ -107,7 +131,7 @@ def solve(g,people,repair=False):
 def remove(g,target):
     if target==g["owner"]: fail("The organiser cannot be removed.")
     if target not in g["members"]: fail("Participant not found.",404)
-    remaining=[p for p in g["members"] if p!=target]
+    remaining=[p for p in players(g) if p!=target]
     if g["phase"]=="revealed": fail("The ceremony is complete. Start a new round before removing someone.")
     changes=0
     if g["phase"]=="matched":
@@ -123,7 +147,7 @@ def remove(g,target):
         g["messages"]=[m for m in g["messages"] if m["sender"] not in changed and m["recipient"] not in changed and target not in (m["sender"],m["recipient"])]
         g["cards"]=[c for c in g["cards"] if target not in (c["sender"],c["recipient"]) and c["sender"] not in changed]
         g["guesses"]={}
-    g["members"]=remaining
+    g["members"]=[p for p in g["members"] if p!=target]
     g["wishlists"].pop(target,None); g["tracking"].pop(target,None)
     g["exclusions"]=[p for p in g["exclusions"] if target not in p]
     g["previous"]=[p for p in g["previous"] if target not in p]
@@ -146,7 +170,7 @@ def apply(s,g,uid,d):
         organizer(g,uid)
         if g["phase"]!="waiting": fail("Exclusions are locked after drawing.")
         a,b=text(d,"giver",40),text(d,"recipient",40)
-        if a==b or not {a,b}.issubset(g["members"]): fail("Choose two different members.")
+        if a==b or not {a,b}.issubset(players(g)): fail("Choose two different participants.")
         pairs=[[a,b]] + ([[b,a]] if d.get("both") else [])
         for pair in pairs:
             if d.get("remove"):
@@ -161,7 +185,7 @@ def apply(s,g,uid,d):
     elif action=="draw":
         organizer(g,uid)
         if g["phase"]!="waiting": fail("Assignments already exist.")
-        g["assignments"]=solve(g,g["members"]); g["phase"]="matched"; event(g,"The secret draw is ready!")
+        g["assignments"]=solve(g,players(g)); g["phase"]="matched"; event(g,"The secret draw is ready!")
     elif action=="unwrap":
         if uid not in g["assignments"]: fail("The draw has not happened yet.")
         if uid not in g["opened"]: g["opened"].append(uid); event(g,"A participant unwrapped a secret.")
@@ -191,6 +215,9 @@ def apply(s,g,uid,d):
             recipient=next((a for a,b in g["assignments"].items() if b==uid),None)
         if not recipient: fail("No matching recipient.")
         if action=="card":
+            target=text(d,"target",40,False,recipient)
+            if target==uid or target not in players(g): fail("Choose another participant to receive the card.")
+            recipient=target
             if len(g["cards"])>=80: fail("Card limit reached.")
             g["cards"].append({"sender":uid,"recipient":recipient,"text":text(d,"body",300),"theme":text(d,"theme",20,False,"Candy"),"time":stamp()})
             event(g,"A greeting card was sent!")
@@ -198,10 +225,11 @@ def apply(s,g,uid,d):
             # reply goes toward the anonymous giver; identity never returned.
             if action=="message" and d.get("direction")=="giver":
                 recipient=next((a for a,b in g["assignments"].items() if b==uid),None)
+            to_role="santa" if action=="thank_you" or (action=="message" and d.get("direction")=="giver") else "giftee"
             if len(g["messages"])>=250: fail("Message limit reached.")
             recent=[m for m in g["messages"] if m["sender"]==uid and (datetime.now(timezone.utc)-datetime.fromisoformat(m["time"])).total_seconds()<60]
             if len(recent)>=5: fail("Please wait before sending another message.",429)
-            g["messages"].append({"id":new_id(),"sender":uid,"recipient":recipient,"body":text(d,"body",400),"kind":"Thank you" if action=="thank_you" else "Secret note","time":stamp()})
+            g["messages"].append({"id":new_id(),"sender":uid,"recipient":recipient,"body":text(d,"body",400),"kind":"Thank you" if action=="thank_you" else "Secret note","to_role":to_role,"time":stamp()})
             event(g,"A secret note was delivered.")
     elif action=="report":
         mid=text(d,"message_id",40)
@@ -215,14 +243,23 @@ def apply(s,g,uid,d):
         event(g,"A reported message was reviewed.")
     elif action=="guess":
         if g["phase"]!="matched": fail("Guess before the grand reveal.")
+        if uid not in g["assignments"]: fail("Only people taking part can guess.")
         target=text(d,"target",40)
-        if target==uid or target not in g["members"]: fail("Choose another participant.")
+        if target==uid or target not in players(g): fail("Choose another participant.")
         g["guesses"][uid]=target; event(g,"Someone made a Santa guess!")
     elif action=="ceremony":
         organizer(g,uid)
         if g["phase"]!="matched": fail("Run the secret draw first.")
+        if datetime.now(timezone.utc)<reveal_time(g): fail("The grand reveal opens on Christmas Day.",409)
         if d.get("confirm") is not True: fail("Confirm the public-to-group identity reveal.")
-        g["phase"]="revealed"; g["opened"]=g["members"].copy(); event(g,"The grand identity reveal is live!")
+        g["phase"]="revealed"; g["opened"]=players(g); event(g,"The grand identity reveal is live!")
+    elif action=="new_code":
+        organizer(g,uid)
+        if g["demo"]: fail("The fictional demo keeps its code.")
+        taken={x["code"] for x in s["groups"].values()}
+        code=join_code()
+        while code in taken: code=join_code()
+        g["code"]=code; event(g,"A fresh invitation code was made.")
     elif action=="remind":
         organizer(g,uid); event(g,"Organiser reminder: check your wishlist, gift status and deadlines!")
     else: fail("Unknown action.")
